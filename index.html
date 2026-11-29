@@ -259,6 +259,7 @@
           <button id="slSendBtn" class="primary" type="button" disabled data-i18n="slSend">zip を送信する</button>
         </div>
         <p class="note" data-i18n="lockNote">このページはブートローダのロック（リロック）を行いません。安全のため、ロックは自動化せず手動の別手順にしています。ロックすると端末のデータは消去されるので、行う場合は初期設定の前に実施してください。</p>
+        <div class="guide" data-i18n-html="lockManual"><p>手動でリロックする場合（自己責任）：</p><ol><li>鍵ファイル <a href="pkmd.bin" download>pkmd.bin</a> をダウンロードします。</li><li>端末をブートローダで起動し、PC につなぎます。<code>fastboot flashing get_unlock_ability</code> の結果が 1 でない場合は、絶対にロックしないでください。</li><li>次のコマンドを実行します：<br><code>fastboot flash avb_custom_key pkmd.bin</code><br><code>fastboot flashing lock</code></li><li>端末の確認画面でロックを確定します。起動したら、開発者向けオプションで「OEM ロック解除」を ON に戻してください。</li></ol></div>
         <p class="note" data-i18n="romDoneNote">スロットを切り替える場合は、下でアクティブスロットを設定してから再起動してください。</p>
         <div class="row" style="margin-bottom:12px;">
           <label><span data-i18n="fbSlotLabel">スロット</span>
@@ -456,6 +457,7 @@ const STRINGS = {
     slConnFailed: "sideload の接続／送信に失敗しました： ",
     slClosed: "接続が途中で切れました。端末が「Apply from ADB」の状態になっているか、ケーブルを確認してやり直してください。",
     lockNote: "このページはブートローダのロック（リロック）を行いません。安全のため、ロックは自動化せず手動の別手順にしています。ロックすると端末のデータは消去されるので、行う場合は初期設定の前に実施してください。",
+    lockManual: "<p>手動でリロックする場合（自己責任）：</p><ol><li>鍵ファイル <a href=\"pkmd.bin\" download>pkmd.bin</a> をダウンロードします。</li><li>端末をブートローダで起動し、PC につなぎます。<code>fastboot flashing get_unlock_ability</code> の結果が 1 でない場合は、絶対にロックしないでください。</li><li>次のコマンドを実行します：<br><code>fastboot flash avb_custom_key pkmd.bin</code><br><code>fastboot flashing lock</code></li><li>端末の確認画面でロックを確定します。起動したら、開発者向けオプションで「OEM ロック解除」を ON に戻してください。</li></ol>",
     fbSlotLabel: "スロット",
     fbSetActive: "アクティブスロットに設定",
     fbSetActiveDone: "アクティブスロットを {slot} に設定しました",
@@ -590,6 +592,7 @@ const STRINGS = {
     slConnFailed: "Sideload connection/transfer failed: ",
     slClosed: "The connection dropped mid-transfer. Make sure the device is on the \"Apply from ADB\" screen, check the cable, and try again.",
     lockNote: "This page does not lock (relock) the bootloader. For safety, locking is never automated — it is a separate manual step. Locking erases all data on the device, so if you lock, do it before the initial setup.",
+    lockManual: "<p>To relock manually (at your own risk):</p><ol><li>Download the key file <a href=\"pkmd.bin\" download>pkmd.bin</a>.</li><li>Boot the device into the bootloader and connect it to a PC. If <code>fastboot flashing get_unlock_ability</code> does not return 1, do NOT lock.</li><li>Run:<br><code>fastboot flash avb_custom_key pkmd.bin</code><br><code>fastboot flashing lock</code></li><li>Confirm the lock on the device screen. After it boots, turn OEM unlocking back ON in Developer options.</li></ol>",
     fbSlotLabel: "Slot",
     fbSetActive: "Set active slot",
     fbSetActiveDone: "Active slot set to {slot}",
