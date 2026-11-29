@@ -258,6 +258,7 @@
           <progress id="slProgress" class="hidden" max="100" value="0"></progress>
           <button id="slSendBtn" class="primary" type="button" disabled data-i18n="slSend">zip を送信する</button>
         </div>
+        <p class="note" data-i18n="lockNote">このページはブートローダのロック（リロック）を行いません。安全のため、ロックは自動化せず手動の別手順にしています。ロックすると端末のデータは消去されるので、行う場合は初期設定の前に実施してください。</p>
         <p class="note" data-i18n="romDoneNote">スロットを切り替える場合は、下でアクティブスロットを設定してから再起動してください。</p>
         <div class="row" style="margin-bottom:12px;">
           <label><span data-i18n="fbSlotLabel">スロット</span>
@@ -454,6 +455,7 @@ const STRINGS = {
     slFailFail: "端末がエラーを返しました（FAILFAIL）。リカバリ画面の表示を確認してください。",
     slConnFailed: "sideload の接続／送信に失敗しました： ",
     slClosed: "接続が途中で切れました。端末が「Apply from ADB」の状態になっているか、ケーブルを確認してやり直してください。",
+    lockNote: "このページはブートローダのロック（リロック）を行いません。安全のため、ロックは自動化せず手動の別手順にしています。ロックすると端末のデータは消去されるので、行う場合は初期設定の前に実施してください。",
     fbSlotLabel: "スロット",
     fbSetActive: "アクティブスロットに設定",
     fbSetActiveDone: "アクティブスロットを {slot} に設定しました",
@@ -587,6 +589,7 @@ const STRINGS = {
     slFailFail: "The device returned an error (FAILFAIL). Check the message on the recovery screen.",
     slConnFailed: "Sideload connection/transfer failed: ",
     slClosed: "The connection dropped mid-transfer. Make sure the device is on the \"Apply from ADB\" screen, check the cable, and try again.",
+    lockNote: "This page does not lock (relock) the bootloader. For safety, locking is never automated — it is a separate manual step. Locking erases all data on the device, so if you lock, do it before the initial setup.",
     fbSlotLabel: "Slot",
     fbSetActive: "Set active slot",
     fbSetActiveDone: "Active slot set to {slot}",
