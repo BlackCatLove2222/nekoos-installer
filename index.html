@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nekoOS Web インストーラ</title>
+<style>
+  :root {
+    --pink: #F77CA9;
+    --pink-dark: #B83A6E;
+    --plum: #3C1F1B;
+    --cream: #FFF7EE;
+    --pale: #F8C9DA;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--cream);
+    color: var(--plum);
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h1 .accent { color: var(--pink-dark); }
+  p.sub { margin: 0 0 20px; opacity: 0.85; }
+  section {
+    background: #fff;
+    border: 1px solid var(--pale);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  section h3 { font-size: 1.05rem; margin: 0 0 12px; }
+  button {
+    background: var(--pink);
+    color: var(--plum);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: var(--pink-dark); color: #fff; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.secondary { background: var(--pale); }
+  button.primary { font-size: 1rem; padding: 12px 26px; }
+  button.mini { font-size: 0.8rem; padding: 4px 12px; }
+  button.backlink {
+    background: none; color: var(--pink-dark); padding: 4px 0; font-size: 0.9rem;
+  }
+  button.backlink:hover { background: none; color: var(--plum); text-decoration: underline; }
+  .banner {
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    font-size: 0.92rem;
+  }
+  .banner.error { background: #fde8e8; border: 1px solid #e57373; color: #7b1d1d; }
+  .hidden { display: none; }
+  .log {
+    background: var(--plum);
+    color: #ffe9f1;
+    border-radius: 8px;
+    padding: 12px;
+    height: 220px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    margin: 12px 0 0;
+  }
+  .log .err { color: #ff9db8; }
+  .log .sys { color: var(--pale); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .fileinfo { font-family: ui-monospace, monospace; font-size: 0.88rem; }
+  progress { width: 100%; height: 14px; accent-color: var(--pink-dark); }
+  .langbar { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 10px; }
+  .langbar button { padding: 5px 14px; font-size: 0.85rem; background: var(--pale); }
+  .langbar button.active { background: var(--pink-dark); color: #fff; }
+  .fbrow { display: grid; grid-template-columns: 120px 1fr; gap: 8px; align-items: center; margin-bottom: 4px; }
+  .fbrow input[type="text"] { padding: 8px; border: 1px solid var(--pale); border-radius: 8px; font: inherit; width: 100%; }
+  select { padding: 8px; border: 1px solid var(--pale); border-radius: 8px; font: inherit; background: #fff; }
+  footer { font-size: 0.85rem; opacity: 0.75; margin-top: 8px; }
+  code { font-family: ui-monospace, monospace; background: #fdf0f4; padding: 0 4px; border-radius: 4px; }
+  /* ---- start screen choices ---- */
+  .choice {
+    display: block; width: 100%; text-align: left;
+    padding: 20px; margin-bottom: 14px; border-radius: 12px;
+  }
+  .choice .ct { display: block; font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
+  .choice .cd { display: block; font-size: 0.92rem; font-weight: 400; line-height: 1.5; }
+  .note { font-size: 0.9rem; opacity: 0.85; line-height: 1.6; }
+  /* ---- wizard chrome ---- */
+  .wiztitle { font-size: 1.25rem; margin: 2px 0 12px; }
+  .steps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--pale); color: var(--plum);
+    border-radius: 999px; padding: 5px 12px 5px 6px; font-size: 0.88rem; font-weight: 600;
+    opacity: 0.55;
+  }
+  .chip .n {
+    font-style: normal; background: #fff; color: var(--plum);
+    border-radius: 999px; width: 1.5em; height: 1.5em;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 0.85em;
+  }
+  .chip.active { opacity: 1; background: var(--pink-dark); color: #fff; }
+  .chip.done { opacity: 1; background: var(--pink); }
+  .steps .arrow { opacity: 0.5; }
+  .wizbar { display: flex; justify-content: space-between; align-items: center; }
+  .step-sum { font-weight: 700; color: var(--pink-dark); padding: 2px 0; }
+  .stepmsg { min-height: 1.25em; font-size: 0.92rem; line-height: 1.5; }
+  .stepmsg.err { color: #b3261e; font-weight: 600; }
+  .stepmsg.ok { color: var(--pink-dark); font-weight: 600; }
+  /* ---- checklists ---- */
+  ul.check { list-style: none; margin: 0 0 8px; padding: 0; }
+  ul.check li {
+    display: flex; align-items: baseline; gap: 8px;
+    padding: 7px 0; border-bottom: 1px solid var(--pale);
+  }
+  ul.check li:last-child { border-bottom: none; }
+  ul.check .mark { width: 1.4em; flex: none; font-weight: 700; text-align: center; }
+  ul.check .mark.ok { color: var(--pink-dark); }
+  ul.check .mark.ng { color: #b3261e; }
+  ul.check .cval { margin-left: auto; font-family: ui-monospace, monospace; font-size: 0.88rem; text-align: right; }
+  ul.check .cstat { font-size: 0.88rem; font-weight: 600; }
+  ul.check .cstat.ok { color: var(--pink-dark); }
+  ul.check .cstat.ng { color: #b3261e; }
+  .guidebox {
+    background: #fde8e8; border: 1px solid #e57373; color: #7b1d1d;
+    border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-size: 0.92rem; line-height: 1.6;
+  }
+  .guide ol, .guidebox ol { margin: 6px 0; padding-left: 1.4em; line-height: 1.7; }
+  details.adv { margin-top: 16px; border-top: 1px solid var(--pale); padding-top: 12px; }
+  details.adv summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<main>
+  <div class="langbar">
+    <button id="langJa" type="button">日本語</button>
+    <button id="langEn" type="button">English</button>
+  </div>
+  <h1>nekoOS <span class="accent" data-i18n="accentWord">Web インストーラ</span></h1>
+  <p class="sub" data-i18n="sub">ブラウザから端末に直接つないで、ROM の書き込みや KernelSU モジュールのインストールができます。データが外部に送られることはありません。</p>
+
+  <div id="supportBanner" class="banner error hidden"></div>
+
+  <!-- ================= start screen ================= -->
+  <div id="screenHome">
+    <h2 class="wiztitle" data-i18n="homeLead">何をしますか？</h2>
+    <button id="choiceRom" class="choice" type="button">
+      <span class="ct" data-i18n="choiceRom">ROM をインストール</span>
+      <span class="cd" data-i18n="choiceRomDesc">ブートローダ（fastboot）経由で ROM イメージを書き込みます。taimen (Pixel 2 XL) 専用です。</span>
+    </button>
+    <button id="choiceMod" class="choice" type="button">
+      <span class="ct" data-i18n="choiceMod">モジュールを入れる</span>
+      <span class="cd" data-i18n="choiceModDesc">KernelSU モジュール（.zip）を、起動中の端末にインストールします。</span>
+    </button>
+    <p class="note" data-i18n="homeNote">作業中は USB ケーブルを抜かないでください。</p>
+  </div>
+
+  <!-- ================= ROM wizard ================= -->
+  <div id="screenRom" class="hidden">
+    <div class="wizbar">
+      <button id="romBack" class="backlink" type="button" data-i18n="backHome">← 最初に戻る</button>
+      <button id="romDiscBtn" class="mini secondary hidden" type="button" data-i18n="disconnect">切断</button>
+    </div>
+    <h2 class="wiztitle" data-i18n="romTitle">ROM インストール</h2>
+    <div class="steps" id="romSteps">
+      <span class="chip" id="romChip1"><i class="n">1</i><span data-i18n="stepConnect">接続</span></span><span class="arrow">→</span>
+      <span class="chip" id="romChip2"><i class="n">2</i><span data-i18n="stepCheck">確認</span></span><span class="arrow">→</span>
+      <span class="chip" id="romChip3"><i class="n">3</i><span data-i18n="stepFlash">焼く</span></span><span class="arrow">→</span>
+      <span class="chip" id="romChip4"><i class="n">4</i><span data-i18n="stepNext">次の手順</span></span>
+    </div>
+
+    <section id="romStep1">
+      <div class="step-sum hidden" id="romSum1"></div>
+      <div id="romBody1">
+        <h3 data-i18n="romStep1Title">端末をブートローダで起動してください</h3>
+        <div class="guide" data-i18n-html="romHowtoHtml"><ol><li>端末の電源を切ります。</li><li>音量ダウンボタンを押しながら電源ボタンを長押しし、ブートローダ（Fastboot Mode）の画面を出します。</li><li>USB ケーブルでこの PC とつなぎます。</li></ol></div>
+        <p class="note" data-i18n="romNote1">すでに Android が起動していて USB デバッグが使える場合は、PC から adb reboot bootloader でもブートローダに入れます。</p>
+        <p class="stepmsg" id="romMsg1"></p>
+        <button id="romConnectBtn" class="primary" type="button" data-i18n="connectDevice">接続する</button>
+      </div>
+    </section>
+
+    <section id="romStep2" class="hidden">
+      <div class="step-sum hidden" id="romSum2"></div>
+      <div id="romBody2">
+        <h3 data-i18n="romStep2Title">端末の確認結果</h3>
+        <ul class="check">
+          <li><span class="mark" id="chkProductMark">…</span><span data-i18n="chkProduct">機種（taimen）</span><span class="cval" id="chkProductVal">—</span></li>
+          <li><span class="mark" id="chkUnlockMark">…</span><span data-i18n="chkUnlock">ブートローダ（unlock 済み）</span><span class="cval" id="chkUnlockVal">—</span></li>
+          <li><span class="mark" id="chkSlotMark">—</span><span data-i18n="chkSlot">現在のスロット</span><span class="cval" id="chkSlotVal">—</span></li>
+        </ul>
+        <div id="romGuideBox" class="guidebox hidden"></div>
+        <p class="stepmsg" id="romMsg2"></p>
+        <button id="romCheckNext" class="primary" type="button" data-i18n="next">次へ</button>
+        <button id="romCheckHome" class="primary hidden" type="button" data-i18n="backHome">← 最初に戻る</button>
+      </div>
+    </section>
+
+    <section id="romStep3" class="hidden">
+      <div class="step-sum hidden" id="romSum3"></div>
+      <div id="romBody3">
+        <h3 data-i18n="romStep3Title">イメージの確認と書き込み</h3>
+        <p class="note" data-i18n="relIntro">このページと同じ場所に置かれたリリース情報（release.json）を読み、イメージを取得して SHA-256 を確認します。すべて一致したものだけを書き込みます。</p>
+        <p class="fileinfo" id="relVersion"></p>
+        <ul class="check" id="relList"></ul>
+        <div id="relError" class="guidebox hidden"></div>
+        <p class="stepmsg" id="romMsg3"></p>
+        <p id="fbProgressText" class="fileinfo"></p>
+        <progress id="fbProgress" class="hidden" max="100" value="0"></progress>
+        <button id="relRetryBtn" class="primary hidden" type="button" data-i18n="retry">再試行</button>
+        <button id="fbFlashBtn" class="primary" type="button" disabled data-i18n="fbFlash">書き込む</button>
+        <button id="romFlashNext" class="primary hidden" type="button" data-i18n="next">次へ</button>
+        <details class="adv" id="romAdvanced">
+          <summary data-i18n="advanced">詳細（テスト用：手動でイメージを指定）</summary>
+          <p class="note" data-i18n="advNote">通常は使いません。ここでファイルを選ぶと、リリースの自動確認より手動指定が優先されます（表示用に SHA-256 は計算します）。</p>
+          <div class="fbrow">
+            <input type="text" id="fbPart0" value="boot" spellcheck="false">
+            <input type="file" id="fbFile0" accept=".img">
+          </div>
+          <p class="fileinfo" id="fbFileInfo0"></p>
+          <div class="fbrow">
+            <input type="text" id="fbPart1" value="vbmeta" spellcheck="false">
+            <input type="file" id="fbFile1" accept=".img">
+          </div>
+          <p class="fileinfo" id="fbFileInfo1"></p>
+          <div class="fbrow">
+            <input type="text" id="fbPart2" value="super" spellcheck="false">
+            <input type="file" id="fbFile2" accept=".img">
+          </div>
+          <p class="fileinfo" id="fbFileInfo2"></p>
+          <p class="stepmsg" id="advModeNote"></p>
+        </details>
+        <pre class="log" id="romLog"></pre>
+      </div>
+    </section>
+
+    <section id="romStep4" class="hidden">
+      <div id="romBody4">
+        <h3 data-i18n="romStep4Title">書き込み完了 — 次の手順</h3>
+        <div class="guide" data-i18n-html="romNextGuide"><ol><li>端末のブートローダ画面で、音量ボタンを押して「Recovery mode」を選び、電源ボタンで決定します。</li><li>リカバリが起動したら「Factory reset」→「Format data / factory reset」でデータを初期化します（他の ROM から移る場合は必須です）。</li><li>「Apply update」→「Apply from ADB」を選び、PC から adb sideload で ROM 本体（zip）を送ります。この手順はまだこのページでは自動化されていません。</li><li>サイドロードが終わったら「Reboot system now」で再起動します。</li></ol></div>
+        <p class="note" data-i18n="romDoneNote">スロットを切り替える場合は、下でアクティブスロットを設定してから再起動してください。</p>
+        <div class="row" style="margin-bottom:12px;">
+          <label><span data-i18n="fbSlotLabel">スロット</span>
+            <select id="fbSlotSelect"><option value="a">a</option><option value="b">b</option></select>
+          </label>
+          <button id="fbSetActiveBtn" class="secondary" type="button" disabled data-i18n="fbSetActive">アクティブスロットに設定</button>
+        </div>
+        <p class="stepmsg" id="romMsg4"></p>
+        <button id="fbRebootBtn" class="primary" type="button" disabled data-i18n="reboot">端末を再起動</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= module wizard ================= -->
+  <div id="screenMod" class="hidden">
+    <div class="wizbar">
+      <button id="modBack" class="backlink" type="button" data-i18n="backHome">← 最初に戻る</button>
+      <button id="modDiscBtn" class="mini secondary hidden" type="button" data-i18n="disconnect">切断</button>
+    </div>
+    <h2 class="wiztitle" data-i18n="modTitle">モジュールインストール</h2>
+    <div class="steps" id="modSteps">
+      <span class="chip" id="modChip1"><i class="n">1</i><span data-i18n="stepConnect">接続</span></span><span class="arrow">→</span>
+      <span class="chip" id="modChip2"><i class="n">2</i><span data-i18n="stepPick">選択</span></span><span class="arrow">→</span>
+      <span class="chip" id="modChip3"><i class="n">3</i><span data-i18n="stepRun">実行</span></span><span class="arrow">→</span>
+      <span class="chip" id="modChip4"><i class="n">4</i><span data-i18n="stepDone">完了</span></span>
+    </div>
+
+    <section id="modStep1">
+      <div class="step-sum hidden" id="modSum1"></div>
+      <div id="modBody1">
+        <h3 data-i18n="modStep1Title">端末を接続してください</h3>
+        <p class="note" data-i18n="modIntro">Android が起動している端末を、USB デバッグを有効にして USB で接続してください。接続すると、インストールに必要な root と KernelSU を自動で確認します。</p>
+        <p class="note" data-i18n="firstConnect">初回接続時は端末のロックを解除して、「USB デバッグを許可しますか？」の確認で許可してください。</p>
+        <p class="fileinfo" id="modDevLine"></p>
+        <ul class="check">
+          <li><span class="mark" id="chkRootMark">…</span><span data-i18n="chkRoot">Root（su）が使える</span><span class="cval" id="chkRootVal">—</span></li>
+          <li><span class="mark" id="chkKsudMark">…</span><span data-i18n="chkKsud">KernelSU（ksud）がある</span><span class="cval" id="chkKsudVal">—</span></li>
+        </ul>
+        <div id="modGuideBox" class="guidebox hidden"></div>
+        <p class="stepmsg" id="modMsg1"></p>
+        <button id="connectBtn" class="primary" type="button" data-i18n="connectDevice">接続する</button>
+      </div>
+    </section>
+
+    <section id="modStep2" class="hidden">
+      <div class="step-sum hidden" id="modSum2"></div>
+      <div id="modBody2">
+        <h3 data-i18n="modStep2Title">モジュール zip を選んでください</h3>
+        <div class="row">
+          <input type="file" id="zipInput" accept=".zip,application/zip">
+          <span class="fileinfo" id="fileInfo">ファイル未選択</span>
+        </div>
+        <p class="note" data-i18n="modPickNote">モジュールは root 権限で動作します。信頼できるものだけを選んでください。</p>
+        <p class="stepmsg" id="modMsg2"></p>
+        <button id="modPickNext" class="primary" type="button" disabled data-i18n="next">次へ</button>
+      </div>
+    </section>
+
+    <section id="modStep3" class="hidden">
+      <div class="step-sum hidden" id="modSum3"></div>
+      <div id="modBody3">
+        <h3 data-i18n="modStep3Title">インストールの実行</h3>
+        <p id="modRunSummary"></p>
+        <p class="note" data-i18n-html="pushDesc">zip は <code>/data/local/tmp/</code> に転送され、<code>su -c '/data/adb/ksud module install …'</code> でインストールされます。KernelSU モジュールは再起動後に有効になります。</p>
+        <p class="stepmsg" id="modMsg3"></p>
+        <button id="installBtn" class="primary" type="button" data-i18n="installBtn">転送してインストール</button>
+        <p id="pushProgressText" class="fileinfo"></p>
+        <progress id="pushProgress" class="hidden" max="100" value="0"></progress>
+        <pre class="log" id="modLog"></pre>
+      </div>
+    </section>
+
+    <section id="modStep4" class="hidden">
+      <div id="modBody4">
+        <h3 data-i18n="modStep4Title">完了</h3>
+        <p data-i18n="modDoneText">モジュールのインストールが終わりました。再起動すると有効になります。</p>
+        <p class="stepmsg" id="modMsg4"></p>
+        <div class="row">
+          <button id="modRebootBtn" class="primary" type="button" data-i18n="reboot">端末を再起動</button>
+          <button id="modDoneHome" class="secondary" type="button" data-i18n="backHome">← 最初に戻る</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer data-i18n-html="footer">WebUSB 対応の Chromium 系ブラウザ（Chrome / Edge）が必要です（Firefox は非対応）。ページは https:// か http://localhost で開いてください。</footer>
+</main>
+
+<script type="importmap">
+{
+  "imports": {
+    "@yume-chan/adb": "./lib/npm/@yume-chan/adb@2.1.0/+esm.js",
+    "@yume-chan/adb-daemon-webusb": "./lib/npm/@yume-chan/adb-daemon-webusb@2.1.0/+esm.js",
+    "@yume-chan/adb-credential-web": "./lib/npm/@yume-chan/adb-credential-web@2.1.0/+esm.js"
+  }
+}
+</script>
+
+<script type="module">
+import { Adb, AdbDaemonTransport } from "@yume-chan/adb";
+import { AdbDaemonWebUsbDeviceManager } from "@yume-chan/adb-daemon-webusb";
+import AdbWebCredentialStore from "@yume-chan/adb-credential-web";
+import { FastbootDevice, requestFastbootDevice } from "./lib/fastboot.js";
+import * as Sparse from "./lib/sparse.js";
+import { Sha256 } from "./lib/sha256.js";
+
+// ---- i18n ------------------------------------------------------------------
+const STRINGS = {
+  ja: {
+    title: "nekoOS Web インストーラ",
+    accentWord: "Web インストーラ",
+    sub: "ブラウザから端末に直接つないで、ROM の書き込みや KernelSU モジュールのインストールができます。データが外部に送られることはありません。",
+    footer: "WebUSB 対応の Chromium 系ブラウザ（Chrome / Edge）が必要です（Firefox は非対応）。ページは https:// か http://localhost で開いてください。",
+    supportBanner: "このブラウザ／環境では WebUSB が使えません。Chrome か Edge を使い（Firefox は WebUSB 非対応）、ページは https:// か http://localhost で開いてください。",
+    webusbUnavailable: "WebUSB が使えません — 上の案内を見てください。",
+    errorPrefix: "エラー: ",
+    disconnect: "切断", reboot: "端末を再起動", next: "次へ", retry: "再試行",
+    connectDevice: "接続する", backHome: "← 最初に戻る",
+    homeLead: "何をしますか？",
+    choiceRom: "ROM をインストール",
+    choiceRomDesc: "ブートローダ（fastboot）経由で ROM イメージを書き込みます。taimen (Pixel 2 XL) 専用です。",
+    choiceMod: "モジュールを入れる",
+    choiceModDesc: "KernelSU モジュール（.zip）を、起動中の端末にインストールします。",
+    homeNote: "作業中は USB ケーブルを抜かないでください。",
+    romTitle: "ROM インストール", modTitle: "モジュールインストール",
+    stepConnect: "接続", stepCheck: "確認", stepFlash: "焼く", stepNext: "次の手順",
+    stepPick: "選択", stepRun: "実行", stepDone: "完了",
+    // ROM step 1
+    romStep1Title: "端末をブートローダで起動してください",
+    romHowtoHtml: "<ol><li>端末の電源を切ります。</li><li>音量ダウンボタンを押しながら電源ボタンを長押しし、ブートローダ（Fastboot Mode）の画面を出します。</li><li>USB ケーブルでこの PC とつなぎます。</li></ol>",
+    romNote1: "すでに Android が起動していて USB デバッグが使える場合は、PC から adb reboot bootloader でもブートローダに入れます。",
+    fbRequesting: "Fastboot 端末を要求中…（ブラウザの USB 選択で端末を選んでください）",
+    fbNoDevice: "Fastboot 端末が選択されませんでした。端末がブートローダモードで接続されているか確認してください。",
+    fbConnected: "Fastboot 接続: product={product}, unlocked={unlocked}, slot={slot}",
+    fbDisconnected: "Fastboot を切断しました",
+    fbConnectFailed: "Fastboot 接続に失敗しました: ",
+    // ROM step 2
+    romStep2Title: "端末の確認結果",
+    chkProduct: "機種（taimen）", chkUnlock: "ブートローダ（unlock 済み）", chkSlot: "現在のスロット",
+    unknown: "（不明）",
+    fbGateOk: "書き込み可能: taimen / アンロック済みを確認しました",
+    fbGateProduct: "書き込み不可: product が \"{product}\" です（このページは taimen 専用です）",
+    fbGateLocked: "書き込み不可: ブートローダがロックされています（unlocked: {unlocked}）。先にアンロックしてください（端末が初期化されます）",
+    guideProduct: "接続した端末は {product} でした。このページは taimen (Pixel 2 XL) 専用なので、書き込みはできません。端末を取り替えて、最初からやり直してください。",
+    guideLocked: "ブートローダがロックされています。書き込むには、先に PC の fastboot コマンドで <code>fastboot flashing unlock</code> を実行してアンロックしてください。<strong>アンロックすると端末のデータはすべて消えます。</strong>アンロックが終わったら、このページに戻って最初からやり直してください。",
+    sumRomConnected: "接続 — {product}（スロット {slot}）",
+    sumRomChecked: "確認 — taimen / unlock 済み",
+    // ROM step 3 (manifest-driven)
+    romStep3Title: "イメージの確認と書き込み",
+    relIntro: "このページと同じ場所に置かれたリリース情報（release.json）を読み、イメージを取得して SHA-256 を確認します。すべて一致したものだけを書き込みます。",
+    relVersion: "リリース {version}（{device} 用）",
+    relLoading: "リリース情報を読み込んでいます…",
+    relDownloading: "ダウンロード中… {pct}%",
+    relHashing: "SHA-256 を確認中… {pct}%",
+    relVerified: "確認済み",
+    relLoadFailed: "リリース情報（release.json）を取得できませんでした。ページと同じ場所に release.json とイメージが置かれているか確認してください。（{msg}）",
+    relDeviceMismatch: "リリース情報の対象機種が {device} になっています。このページは taimen 専用なので、中止します。",
+    relFetchFailed: "{file} を取得できませんでした。（{msg}）",
+    relSizeMismatch: "{part} のサイズがリリース情報と一致しません（{got} バイト ≠ {want} バイト）。書き込みを中止します。",
+    relHashMismatch: "{part} の SHA-256 がリリース情報と一致しません。ファイルが壊れているか、別のリリースのものです。書き込みを中止します。",
+    fbFlash: "書き込む",
+    fbFlashStart: "{part} の書き込みを開始します（{size} バイト）",
+    fbFlashing: "{part} を書き込み中… {pct}%",
+    fbFlashDone: "{part} の書き込みが完了しました",
+    fbAllDone: "すべての書き込みが完了しました。",
+    fbFlashFailed: "書き込みに失敗しました: ",
+    fbBadPartition: "パーティション名が不正です: {part}",
+    fbLogicalWarn: "注意: {part} は論理パーティションです。ブートローダモードからの書き込みには通常 fastbootd が必要です。",
+    sumRomFlashed: "書き込み — {parts}",
+    advanced: "詳細（テスト用：手動でイメージを指定）",
+    advNote: "通常は使いません。ここでファイルを選ぶと、リリースの自動確認より手動指定が優先されます（表示用に SHA-256 は計算します）。",
+    advActive: "手動指定モード: 選んだファイルが書き込み対象になります。",
+    fbHashing: "SHA-256 計算中… {pct}%",
+    fbFileMeta: "{size} バイト / SHA-256 {hash}…",
+    fbSparseTag: "sparse（展開後 {raw} バイト）",
+    fbRawTag: "raw",
+    fbEmptyFile: "空のファイルは書き込めません",
+    fbFileError: "読み取りエラー: {msg}",
+    // ROM step 4
+    romStep4Title: "書き込み完了 — 次の手順",
+    romNextGuide: "<ol><li>端末のブートローダ画面で、音量ボタンを押して「Recovery mode」を選び、電源ボタンで決定します。</li><li>リカバリが起動したら「Factory reset」→「Format data / factory reset」でデータを初期化します（他の ROM から移る場合は必須です）。</li><li>「Apply update」→「Apply from ADB」を選び、PC から <code>adb sideload</code> で ROM 本体（zip）を送ります。この手順はまだこのページでは自動化されていません。</li><li>サイドロードが終わったら「Reboot system now」で再起動します。</li></ol>",
+    romDoneNote: "スロットを切り替える場合は、下でアクティブスロットを設定してから再起動してください。",
+    fbSlotLabel: "スロット",
+    fbSetActive: "アクティブスロットに設定",
+    fbSetActiveDone: "アクティブスロットを {slot} に設定しました",
+    fbCmdFailed: "コマンドが失敗しました: ",
+    sendingReboot: "再起動を送信中…",
+    rebootSent: "再起動コマンドを送信しました。接続は切れます。",
+    // module flow
+    modStep1Title: "端末を接続してください",
+    modIntro: "Android が起動している端末を、USB デバッグを有効にして USB で接続してください。接続すると、インストールに必要な root と KernelSU を自動で確認します。",
+    firstConnect: "初回接続時は端末のロックを解除して、「USB デバッグを許可しますか？」の確認で許可してください。",
+    chkRoot: "Root（su）が使える", chkKsud: "KernelSU（ksud）がある",
+    devLine: "{model} / シリアル {serial} / Android {rel}",
+    requesting: "端末を要求中…（ブラウザの USB 選択で端末を選んでください）",
+    noDevice: "端末が選択されませんでした（選択がキャンセルされたか、ADB 端末が見つかりません）。ケーブル、USB デバッグの有効化、他の ADB サーバーが端末を掴んでいないかを確認してください。",
+    connected: "接続しました: ",
+    rootOk: "利用可（uid 0）", rootNg: "利用不可",
+    rootFail: "root シェル（su）が uid 0 を返しませんでした — 取得値: {got}。KernelSU マネージャで ADB シェルに root を許可してから、接続し直してください。",
+    noOutput: "（出力なし）",
+    ksudOk: "/data/adb/ksud あり", ksudNg: "なし",
+    ksudMissing: "/data/adb/ksud が見つからないか実行できません — このインストーラーには KernelSU（-Next）端末が必要です。",
+    connectFailed: "接続に失敗しました: ",
+    disconnected: "切断しました。",
+    sumModConnected: "接続 — {model}",
+    modStep2Title: "モジュール zip を選んでください",
+    noFile: "ファイル未選択",
+    fileSelected: "{name}（{size} バイト）",
+    modPickNote: "モジュールは root 権限で動作します。信頼できるものだけを選んでください。",
+    sumModPicked: "選択 — {name}",
+    modStep3Title: "インストールの実行",
+    modRunSummary: "{name} を端末に転送してインストールします。",
+    installBtn: "転送してインストール",
+    pushDesc: "zip は <code>/data/local/tmp/</code> に転送され、<code>su -c '/data/adb/ksud module install …'</code> でインストールされます。KernelSU モジュールは再起動後に有効になります。",
+    badName: "ファイル名が使えません。単純な .zip 名（英数字と '.', '_', '-'）にしてください。",
+    pushing: "転送中: {name} → {remote} …",
+    pushingPct: "転送中… {sent} / {total} バイト（{pct}%）",
+    pushDoneText: "転送完了。",
+    pushDoneInstall: "転送完了。ksud でインストールします（下の出力を確認）…",
+    ksudOkExit: "ksud が正常終了しました（exit 0）。モジュールは組み込み済みです — 再起動すると有効になります。",
+    installedStatus: "インストール完了。再起動すると有効になります。",
+    ksudExitCode: "ksud がコード {code} で終了しました — 上のインストーラー出力を確認してください。",
+    installFailed: "インストールに失敗しました: ",
+    sumModInstalled: "実行 — インストール完了",
+    modStep4Title: "完了",
+    modDoneText: "モジュールのインストールが終わりました。再起動すると有効になります。"
+  },
+  en: {
+    title: "nekoOS Web Installer",
+    accentWord: "Web Installer",
+    sub: "Flash a ROM or install KernelSU modules by talking directly to your device from the browser. Nothing is sent anywhere else.",
+    footer: "Requires a Chromium-based browser with WebUSB (Chrome / Edge) — Firefox is not supported. Open this page from https:// or http://localhost.",
+    supportBanner: "WebUSB is not available in this browser/context. Use Chrome or Edge (Firefox has no WebUSB), and serve this page from https:// or http://localhost.",
+    webusbUnavailable: "WebUSB unavailable — see the notice above.",
+    errorPrefix: "ERROR: ",
+    disconnect: "Disconnect", reboot: "Reboot device", next: "Next", retry: "Retry",
+    connectDevice: "Connect", backHome: "← Back to start",
+    homeLead: "What would you like to do?",
+    choiceRom: "Install a ROM",
+    choiceRomDesc: "Flash ROM images through the bootloader (fastboot). For taimen (Pixel 2 XL) only.",
+    choiceMod: "Install a module",
+    choiceModDesc: "Install a KernelSU module (.zip) onto a running device.",
+    homeNote: "Do not unplug the USB cable while working.",
+    romTitle: "ROM install", modTitle: "Module install",
+    stepConnect: "Connect", stepCheck: "Check", stepFlash: "Flash", stepNext: "Next steps",
+    stepPick: "Choose", stepRun: "Install", stepDone: "Done",
+    // ROM step 1
+    romStep1Title: "Boot the device into the bootloader",
+    romHowtoHtml: "<ol><li>Power the device off.</li><li>Hold Volume Down and press Power to bring up the bootloader (Fastboot Mode) screen.</li><li>Connect it to this PC with a USB cable.</li></ol>",
+    romNote1: "If Android is already running with USB debugging on, you can also enter the bootloader from a PC with adb reboot bootloader.",
+    fbRequesting: "Requesting fastboot device… (pick the device in the browser's USB picker)",
+    fbNoDevice: "No fastboot device selected. Make sure the device is connected in bootloader mode.",
+    fbConnected: "Fastboot connected: product={product}, unlocked={unlocked}, slot={slot}",
+    fbDisconnected: "Fastboot disconnected",
+    fbConnectFailed: "Fastboot connect failed: ",
+    // ROM step 2
+    romStep2Title: "Device check",
+    chkProduct: "Model (taimen)", chkUnlock: "Bootloader (unlocked)", chkSlot: "Current slot",
+    unknown: "(unknown)",
+    fbGateOk: "Ready to flash: product is taimen and the bootloader is unlocked",
+    fbGateProduct: "Flashing disabled: product is \"{product}\" (this page only supports taimen)",
+    fbGateLocked: "Flashing disabled: bootloader is locked (unlocked: {unlocked}). Unlock it first — that erases the device.",
+    guideProduct: "The connected device is a {product}. This page only supports taimen (Pixel 2 XL), so nothing can be flashed. Swap the device and start over.",
+    guideLocked: "The bootloader is locked. To flash, unlock it first from a PC with the fastboot command <code>fastboot flashing unlock</code>. <strong>Unlocking erases everything on the device.</strong> When it is done, come back to this page and start over.",
+    sumRomConnected: "Connected — {product} (slot {slot})",
+    sumRomChecked: "Checked — taimen / unlocked",
+    // ROM step 3 (manifest-driven)
+    romStep3Title: "Verify and flash images",
+    relIntro: "The page reads the release manifest (release.json) placed next to it, downloads the images and verifies their SHA-256. Only images that match are flashed.",
+    relVersion: "Release {version} (for {device})",
+    relLoading: "Loading the release manifest…",
+    relDownloading: "Downloading… {pct}%",
+    relHashing: "Verifying SHA-256… {pct}%",
+    relVerified: "Verified",
+    relLoadFailed: "Could not fetch the release manifest (release.json). Make sure release.json and the images are placed next to this page. ({msg})",
+    relDeviceMismatch: "The release targets {device}. This page only supports taimen, so it stops here.",
+    relFetchFailed: "Could not fetch {file}. ({msg})",
+    relSizeMismatch: "The size of {part} does not match the release manifest ({got} bytes ≠ {want} bytes). Flashing is aborted.",
+    relHashMismatch: "The SHA-256 of {part} does not match the release manifest. The file is corrupted or belongs to a different release. Flashing is aborted.",
+    fbFlash: "Flash",
+    fbFlashStart: "Flashing {part} ({size} bytes)…",
+    fbFlashing: "Flashing {part}… {pct}%",
+    fbFlashDone: "Flashed {part}",
+    fbAllDone: "All images flashed.",
+    fbFlashFailed: "Flashing failed: ",
+    fbBadPartition: "Invalid partition name: {part}",
+    fbLogicalWarn: "Warning: {part} is a logical partition — flashing it usually requires fastbootd, not bootloader mode.",
+    sumRomFlashed: "Flashed — {parts}",
+    advanced: "Advanced (testing only: pick image files manually)",
+    advNote: "You normally never need this. Picking files here takes precedence over the release's automatic verification (SHA-256 is still computed for display).",
+    advActive: "Manual mode: the files you picked are the flash targets.",
+    fbHashing: "Computing SHA-256… {pct}%",
+    fbFileMeta: "{size} bytes / SHA-256 {hash}…",
+    fbSparseTag: "sparse (expands to {raw} bytes)",
+    fbRawTag: "raw",
+    fbEmptyFile: "Empty files cannot be flashed",
+    fbFileError: "Read error: {msg}",
+    // ROM step 4
+    romStep4Title: "Flashing done — next steps",
+    romNextGuide: "<ol><li>On the device's bootloader screen, use the volume buttons to select \"Recovery mode\" and press Power.</li><li>In recovery, choose \"Factory reset\" → \"Format data / factory reset\" to wipe the data (required when coming from another ROM).</li><li>Choose \"Apply update\" → \"Apply from ADB\" and send the ROM zip from a PC with <code>adb sideload</code>. This step is not automated by this page yet.</li><li>When the sideload finishes, choose \"Reboot system now\".</li></ol>",
+    romDoneNote: "If you need to switch slots, set the active slot below before rebooting.",
+    fbSlotLabel: "Slot",
+    fbSetActive: "Set active slot",
+    fbSetActiveDone: "Active slot set to {slot}",
+    fbCmdFailed: "Command failed: ",
+    sendingReboot: "Sending reboot…",
+    rebootSent: "Reboot command sent. The connection will now drop.",
+    // module flow
+    modStep1Title: "Connect the device",
+    modIntro: "Connect a device running Android with USB debugging enabled. Once connected, the page automatically checks the root access and KernelSU that the install needs.",
+    firstConnect: "On first connect, unlock the phone and accept the Allow USB debugging? prompt.",
+    chkRoot: "Root (su) available", chkKsud: "KernelSU (ksud) present",
+    devLine: "{model} / serial {serial} / Android {rel}",
+    requesting: "Requesting device… (pick your phone in the browser's USB picker)",
+    noDevice: "No device selected — the picker was cancelled, or no ADB device was found. Check the cable, that USB debugging is on, and that no other ADB server is holding the device.",
+    connected: "Connected: ",
+    rootOk: "available (uid 0)", rootNg: "NOT available",
+    rootFail: "Root shell (su) did not return uid 0 — got: {got}. Grant the ADB shell root access in the KernelSU manager, then reconnect.",
+    noOutput: "(no output)",
+    ksudOk: "/data/adb/ksud found", ksudNg: "NOT found",
+    ksudMissing: "/data/adb/ksud not found or not executable — this installer needs a KernelSU(-Next) device.",
+    connectFailed: "Connect failed: ",
+    disconnected: "Disconnected.",
+    sumModConnected: "Connected — {model}",
+    modStep2Title: "Choose a module zip",
+    noFile: "No file selected",
+    fileSelected: "{name} ({size} bytes)",
+    modPickNote: "Modules run as root. Only pick modules you trust.",
+    sumModPicked: "Chosen — {name}",
+    modStep3Title: "Install",
+    modRunSummary: "{name} will be pushed to the device and installed.",
+    installBtn: "Push & install module",
+    pushDesc: "The zip is pushed to <code>/data/local/tmp/</code>, then installed with <code>su -c '/data/adb/ksud module install …'</code>. Like every KernelSU module, it becomes active after a reboot.",
+    badName: "File name is not acceptable. Use a simple .zip name (letters, digits, '.', '_', '-').",
+    pushing: "Pushing {name} → {remote} …",
+    pushingPct: "Pushing… {sent} / {total} bytes ({pct}%)",
+    pushDoneText: "Push complete.",
+    pushDoneInstall: "Push complete. Installing with ksud (watch for output below)…",
+    ksudOkExit: "ksud finished (exit 0). The module is staged — reboot the device to activate it.",
+    installedStatus: "Module installed. Reboot to activate it.",
+    ksudExitCode: "ksud exited with code {code} — see the installer output above.",
+    installFailed: "Install failed: ",
+    sumModInstalled: "Install — done",
+    modStep4Title: "Done",
+    modDoneText: "The module is installed. Reboot to activate it."
+  }
+};
+
+const $ = (id) => document.getElementById(id);
+
+let lang = "ja";
+try {
+  const saved = localStorage.getItem("nekoos-installer-lang");
+  if (saved === "ja" || saved === "en") lang = saved;
+  else if ((navigator.language || "").toLowerCase().indexOf("en") === 0) lang = "en";
+} catch { /* storage unavailable — keep the default */ }
+
+// ---- shared state ----------------------------------------------------------
+let logEl = null;      // <pre> of the currently visible wizard
+let msgEl = null;      // .stepmsg of the currently visible step
+let webusbNg = false;
+
+// ADB (module flow) state
+let adb = null;
+let selectedFile = null;
+let rootState = null;    // null | "ok" | "ng"
+let ksudState = null;    // null | "ok" | "ng"
+let modDev = null;       // { model, serial, rel }
+let modStep = 1;
+
+// Fastboot (ROM flow) state
+let fbDevice = null;
+let fbVars = null;       // { product, unlocked, slot, maxDl }
+let fbGate = "none";     // "none" | "ok" | "product" | "locked"
+let fbFlashing = false;
+let flashDoneFlag = false;
+let romStep = 1;
+const fbRows = [];       // manual (advanced) partition rows
+
+// Release manifest state
+let relState = "idle";   // "idle" | "loading" | "ready" | "error"
+let relMeta = null;      // parsed release.json
+let relItems = [];       // { partition, file, size, sha256, blob, status, pct, els }
+let relErrorInfo = null; // { key, vars } — rendered via t() so it re-localizes
+
+const romSumSpec = { 1: null, 2: null, 3: null };
+const modSumSpec = { 1: null, 2: null, 3: null };
+
+function t(key, vars) {
+  let s = (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.ja[key] || key;
+  if (vars) for (const k of Object.keys(vars)) s = s.split("{" + k + "}").join(String(vars[k]));
+  return s;
+}
+
+// ---- logging -----------------------------------------------------------------
+function appendLog(text, cls) {
+  if (!logEl) return;
+  const span = document.createElement("span");
+  if (cls) span.className = cls;
+  span.textContent = text;
+  logEl.appendChild(span);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function logLine(text, cls) { appendLog(text + "\n", cls); }
+function sayOk(text) { if (msgEl) { msgEl.textContent = text; msgEl.className = "stepmsg ok"; } }
+function sayErr(text) { if (msgEl) { msgEl.textContent = text; msgEl.className = "stepmsg err"; } }
+function sayClear() { if (msgEl) { msgEl.textContent = ""; msgEl.className = "stepmsg"; } }
+function logError(text) {
+  logLine(t("errorPrefix") + text, "err");
+  sayErr(text);
+}
+function logStatus(text) {
+  sayOk(text);
+}
+
+// ---- wizard engine -------------------------------------------------------------
+function setChips(prefix, current) {
+  for (let i = 1; i <= 4; i++) {
+    const chip = $(prefix + "Chip" + i);
+    chip.classList.toggle("done", i < current);
+    chip.classList.toggle("active", i === current);
+    chip.querySelector(".n").textContent = i < current ? "✓" : String(i);
+  }
+}
+function setStep(prefix, sums, current) {
+  for (let i = 1; i <= 4; i++) {
+    const sec = $(prefix + "Step" + i);
+    if (!sec) continue;
+    const body = $(prefix + "Body" + i);
+    const sum = $(prefix + "Sum" + i);
+    if (i < current) {
+      sec.classList.remove("hidden");
+      if (body) body.classList.add("hidden");
+      if (sum) sum.classList.remove("hidden");
+    } else if (i === current) {
+      sec.classList.remove("hidden");
+      if (body) body.classList.remove("hidden");
+      if (sum) sum.classList.add("hidden");
+    } else {
+      sec.classList.add("hidden");
+    }
+  }
+  setChips(prefix, current);
+  msgEl = $(prefix + "Msg" + current) || null;
+}
+function renderSums() {
+  for (let i = 1; i <= 3; i++) {
+    if (romSumSpec[i]) $("romSum" + i).textContent = "✓ " + t(romSumSpec[i].key, romSumSpec[i].vars);
+    if (modSumSpec[i]) $("modSum" + i).textContent = "✓ " + t(modSumSpec[i].key, modSumSpec[i].vars);
+  }
+}
+function setRomStep(n) { romStep = n; setStep("rom", romSumSpec, n); }
+function setModStep(n) { modStep = n; setStep("mod", modSumSpec, n); }
+
+function showScreen(name) {
+  $("screenHome").classList.toggle("hidden", name !== "home");
+  $("screenRom").classList.toggle("hidden", name !== "rom");
+  $("screenMod").classList.toggle("hidden", name !== "mod");
+  logEl = name === "rom" ? $("romLog") : name === "mod" ? $("modLog") : null;
+  if (name === "rom") setRomStep(romStep);
+  if (name === "mod") setModStep(modStep);
+  if (name === "home") msgEl = null;
+}
+
+// ---- language ------------------------------------------------------------------
+function applyLang(l) {
+  lang = l;
+  try { localStorage.setItem("nekoos-installer-lang", l); } catch { /* ignore */ }
+  document.documentElement.lang = l;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach((elm) => { elm.textContent = t(elm.getAttribute("data-i18n")); });
+  document.querySelectorAll("[data-i18n-html]").forEach((elm) => { elm.innerHTML = t(elm.getAttribute("data-i18n-html")); });
+  $("langJa").classList.toggle("active", l === "ja");
+  $("langEn").classList.toggle("active", l === "en");
+  if (webusbNg) $("supportBanner").textContent = t("supportBanner");
+  renderSums();
+  renderFileInfo();
+  renderModChecks();
+  renderRomChecks();
+  renderRel();
+  fbRows.forEach((row) => renderFbRowInfo(row));
+  updateFlashUI();
+  updateRomConnUI();
+}
+$("langJa").addEventListener("click", () => applyLang("ja"));
+$("langEn").addEventListener("click", () => applyLang("en"));
+
+// ---- ADB subprocess helpers (reused from the PoC) -------------------------------
+// Run a command and return { text, exitCode }. Uses the v2 shell protocol
+// when the device supports it, otherwise the legacy (none) protocol, whose
+// output mixes stdout+stderr and reports no exit code.
+async function shellText(command) {
+  const shell = adb.subprocess.shellProtocol;
+  if (shell && shell.isSupported) {
+    const r = await shell.spawnWaitText(command);
+    return { text: (r.stdout + r.stderr).trim(), exitCode: r.exitCode };
+  }
+  const text = await adb.subprocess.noneProtocol.spawnWaitText(command);
+  return { text: text.trim(), exitCode: 0 };
+}
+
+// Run a command, streaming its output into the log pane. Resolves with the
+// exit code (0 when the legacy protocol is used, which cannot report one).
+async function shellStream(command) {
+  const shell = adb.subprocess.shellProtocol;
+  if (shell && shell.isSupported) {
+    const proc = await shell.spawn(command);
+    const drain = async (stream, cls) => {
+      const reader = stream.getReader();
+      const decoder = new TextDecoder();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          appendLog(decoder.decode(value, { stream: true }), cls);
+        }
+        appendLog(decoder.decode(), cls);
+      } catch {
+        // Stream aborted (e.g. device went away) — nothing more to read.
+      }
+    };
+    await Promise.all([drain(proc.stdout), drain(proc.stderr, "err")]);
+    return await proc.exited;
+  }
+  const proc = await adb.subprocess.noneProtocol.spawn(command);
+  const reader = proc.output.getReader();
+  const decoder = new TextDecoder();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      appendLog(decoder.decode(value, { stream: true }));
+    }
+    appendLog(decoder.decode());
+  } catch {
+    // See above.
+  }
+  await proc.exited;
+  return 0;
+}
+
+// Only a plain, safe basename may reach the device shell command line.
+function safeZipName(name) {
+  const base = name.split(/[\\/]/).pop();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$/i.test(base) || base.includes("..")) return null;
+  return base;
+}
+
+// ---- module flow: rendering ------------------------------------------------------
+function renderFileInfo() {
+  $("fileInfo").textContent = selectedFile
+    ? t("fileSelected", { name: selectedFile.name, size: selectedFile.size.toLocaleString() })
+    : t("noFile");
+  $("modPickNext").disabled = !selectedFile;
+}
+function setMark(markEl, valEl, state, okText, ngText) {
+  if (state === "ok") {
+    markEl.textContent = "✓"; markEl.className = "mark ok";
+    valEl.textContent = okText;
+  } else if (state === "ng") {
+    markEl.textContent = "✗"; markEl.className = "mark ng";
+    valEl.textContent = ngText;
+  } else {
+    markEl.textContent = "…"; markEl.className = "mark";
+    valEl.textContent = "—";
+  }
+}
+function renderModChecks() {
+  setMark($("chkRootMark"), $("chkRootVal"), rootState, t("rootOk"), t("rootNg"));
+  setMark($("chkKsudMark"), $("chkKsudVal"), ksudState, t("ksudOk"), t("ksudNg"));
+  $("modDevLine").textContent = modDev
+    ? t("devLine", { model: modDev.model, serial: modDev.serial, rel: modDev.rel })
+    : "";
+  $("modDiscBtn").classList.toggle("hidden", !adb);
+}
+function resetModWizard() {
+  rootState = null; ksudState = null; modDev = null;
+  modSumSpec[1] = modSumSpec[2] = modSumSpec[3] = null;
+  $("modGuideBox").classList.add("hidden");
+  $("modLog").textContent = "";
+  setModStep(1);
+  renderSums();
+  renderModChecks();
+  sayClear();
+}
+async function disconnectAdb(silent) {
+  if (adb) {
+    try { await adb.close(); } catch { /* already gone */ }
+    adb = null;
+    if (!silent) logLine(t("disconnected"), "sys");
+  }
+  renderModChecks();
+}
+
+// ---- module flow: step 1 — connect + pre-flight ----------------------------------
+$("connectBtn").addEventListener("click", async () => {
+  const Manager = AdbDaemonWebUsbDeviceManager.BROWSER;
+  if (!window.isSecureContext || !Manager) {
+    logError(t("webusbUnavailable"));
+    return;
+  }
+  try {
+    sayClear();
+    $("modGuideBox").classList.add("hidden");
+    logLine(t("requesting"), "sys");
+    const device = await Manager.requestDevice();
+    if (!device) {
+      logError(t("noDevice"));
+      return;
+    }
+    const connection = await device.connect();
+    const transport = await AdbDaemonTransport.authenticate({
+      serial: device.serial,
+      connection,
+      credentialStore: new AdbWebCredentialStore("nekoos-web-installer"),
+    });
+    adb = new Adb(transport);
+    logLine(t("connected") + device.serial, "sys");
+
+    const model = await shellText("getprop ro.product.model");
+    const rel = await shellText("getprop ro.build.version.release");
+    modDev = {
+      model: model.text || t("unknown"),
+      serial: device.serial,
+      rel: rel.text || t("unknown"),
+    };
+
+    // Root + ksud pre-flight, rendered as a checklist.
+    const id = await shellText("su -c 'id -u'");
+    rootState = id.text.split("\n").pop() === "0" ? "ok" : "ng";
+    const ksud = await shellText("su -c 'test -x /data/adb/ksud && echo KSUD_OK'");
+    ksudState = ksud.text.includes("KSUD_OK") ? "ok" : "ng";
+    renderModChecks();
+
+    if (rootState === "ok" && ksudState === "ok") {
+      modSumSpec[1] = { key: "sumModConnected", vars: { model: modDev.model } };
+      renderSums();
+      setModStep(2);
+    } else {
+      const guide = $("modGuideBox");
+      guide.classList.remove("hidden");
+      guide.textContent =
+        rootState !== "ok"
+          ? t("rootFail", { got: id.text || t("noOutput") })
+          : t("ksudMissing");
+      await disconnectAdb(true);
+      logError(rootState !== "ok" ? t("rootFail", { got: id.text || t("noOutput") }) : t("ksudMissing"));
+    }
+  } catch (e) {
+    adb = null;
+    renderModChecks();
+    logError(t("connectFailed") + (e && e.message ? e.message : String(e)));
+  }
+});
+
+$("modDiscBtn").addEventListener("click", async () => {
+  await disconnectAdb(false);
+  resetModWizard();
+});
+
+// ---- module flow: step 2 — pick the zip -------------------------------------------
+$("zipInput").addEventListener("change", () => {
+  selectedFile = $("zipInput").files[0] || null;
+  renderFileInfo();
+});
+$("modPickNext").addEventListener("click", () => {
+  if (!selectedFile) return;
+  modSumSpec[2] = { key: "sumModPicked", vars: { name: selectedFile.name } };
+  renderSums();
+  $("modRunSummary").textContent = t("modRunSummary", { name: selectedFile.name });
+  setModStep(3);
+});
+
+// ---- module flow: step 3 — push + ksud install --------------------------------------
+$("installBtn").addEventListener("click", async () => {
+  if (!adb || !selectedFile) return;
+  const name = safeZipName(selectedFile.name);
+  if (!name) {
+    logError(t("badName"));
+    return;
+  }
+  const remote = "/data/local/tmp/" + name;
+  $("installBtn").disabled = true;
+  try {
+    logLine(t("pushing", { name: name, remote: remote }), "sys");
+    const progress = $("pushProgress");
+    const progressText = $("pushProgressText");
+    progress.classList.remove("hidden");
+    progress.value = 0;
+    let sent = 0;
+    const counted = selectedFile.stream().pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        sent += chunk.byteLength;
+        const pct = selectedFile.size ? Math.floor((sent / selectedFile.size) * 100) : 0;
+        progress.value = pct;
+        progressText.textContent = t("pushingPct", {
+          sent: sent.toLocaleString(),
+          total: selectedFile.size.toLocaleString(),
+          pct: pct,
+        });
+        controller.enqueue(chunk);
+      },
+    }));
+    const sync = await adb.sync();
+    try {
+      await sync.write({ filename: remote, file: counted });
+    } finally {
+      await sync.dispose();
+    }
+    progress.value = 100;
+    progressText.textContent = t("pushDoneText");
+    logLine(t("pushDoneInstall"), "sys");
+    logLine("$ su -c '/data/adb/ksud module install " + remote + "'", "sys");
+    const exitCode = await shellStream("su -c '/data/adb/ksud module install " + remote + "'");
+    if (exitCode === 0) {
+      logLine(t("ksudOkExit"), "sys");
+      logStatus(t("installedStatus"));
+      modSumSpec[3] = { key: "sumModInstalled", vars: {} };
+      renderSums();
+      setModStep(4);
+    } else {
+      logError(t("ksudExitCode", { code: exitCode }));
+    }
+  } catch (e) {
+    logError(t("installFailed") + (e && e.message ? e.message : String(e)));
+  } finally {
+    $("installBtn").disabled = !(adb && selectedFile);
+  }
+});
+
+// ---- module flow: step 4 — reboot -----------------------------------------------------
+$("modRebootBtn").addEventListener("click", async () => {
+  if (!adb) return;
+  logLine(t("sendingReboot"), "sys");
+  try {
+    await adb.power.reboot();
+  } catch {
+    // The connection drops as the device reboots — that is the success case.
+    try { await adb.subprocess.noneProtocol.spawn("reboot"); } catch { /* ignored */ }
+  }
+  logLine(t("rebootSent"), "sys");
+  sayOk(t("rebootSent"));
+  adb = null;
+  renderModChecks();
+});
+$("modDoneHome").addEventListener("click", async () => {
+  await disconnectAdb(true);
+  resetModWizard();
+  showScreen("home");
+});
+$("modBack").addEventListener("click", async () => {
+  await disconnectAdb(true);
+  resetModWizard();
+  showScreen("home");
+});
+
+// ---- ROM flow: rendering ------------------------------------------------------------
+function renderRomChecks() {
+  const pMark = $("chkProductMark"), uMark = $("chkUnlockMark"), sMark = $("chkSlotMark");
+  if (!fbVars) {
+    setMark(pMark, $("chkProductVal"), null, "", "");
+    setMark(uMark, $("chkUnlockVal"), null, "", "");
+    sMark.textContent = "—"; sMark.className = "mark";
+    $("chkSlotVal").textContent = "—";
+    return;
+  }
+  setMark(pMark, $("chkProductVal"), fbVars.product === "taimen" ? "ok" : "ng",
+    fbVars.product || "?", fbVars.product || "?");
+  setMark(uMark, $("chkUnlockVal"), fbVars.unlocked === "yes" ? "ok" : "ng",
+    fbVars.unlocked || "?", fbVars.unlocked || "?");
+  sMark.textContent = "—"; sMark.className = "mark";
+  $("chkSlotVal").textContent = fbVars.slot || t("unknown");
+}
+function updateRomConnUI() {
+  $("romDiscBtn").classList.toggle("hidden", !fbDevice);
+  $("fbSetActiveBtn").disabled = !fbDevice || fbFlashing;
+  $("fbRebootBtn").disabled = !fbDevice || fbFlashing;
+  $("romConnectBtn").disabled = !!fbDevice;
+}
+function resetRomWizard() {
+  fbVars = null; fbGate = "none";
+  flashDoneFlag = false;
+  relState = "idle"; relMeta = null; relItems = []; relErrorInfo = null;
+  romSumSpec[1] = romSumSpec[2] = romSumSpec[3] = null;
+  $("romGuideBox").classList.add("hidden");
+  $("romLog").textContent = "";
+  $("fbProgress").classList.add("hidden");
+  $("fbProgressText").textContent = "";
+  setRomStep(1);
+  renderSums();
+  renderRomChecks();
+  renderRel();
+  updateFlashUI();
+  updateRomConnUI();
+  sayClear();
+}
+async function disconnectFb(silent) {
+  if (fbDevice) {
+    try { await fbDevice.disconnect(); } catch { /* already gone */ }
+    fbDevice = null;
+    if (!silent) logLine(t("fbDisconnected"), "sys");
+  }
+  updateRomConnUI();
+}
+
+// ---- ROM flow: step 1 — connect to the bootloader --------------------------------------
+$("romConnectBtn").addEventListener("click", async () => {
+  if (!navigator.usb) {
+    logError(t("supportBanner"));
+    return;
+  }
+  let dev = null;
+  try {
+    sayClear();
+    logLine(t("fbRequesting"), "sys");
+    let usbDevice;
+    try {
+      usbDevice = await requestFastbootDevice();
+    } catch {
+      logError(t("fbNoDevice"));
+      return;
+    }
+    dev = new FastbootDevice(usbDevice);
+    dev.onInfo = (msg) => logLine("INFO " + msg, "sys");
+    dev.onWarn = (part) => logLine(t("fbLogicalWarn", { part }), "err");
+    await dev.connect();
+    fbDevice = dev;
+    const product = await dev.getVariable("product");
+    const unlocked = await dev.getVariable("unlocked");
+    const slot = await dev.getVariable("current-slot");
+    const maxDl = await dev.getVariable("max-download-size");
+    fbVars = { product, unlocked, slot, maxDl };
+    if (slot === "a" || slot === "b") $("fbSlotSelect").value = slot;
+    // The gate: flashing is only allowed for an unlocked taimen.
+    fbGate = product !== "taimen" ? "product" : unlocked !== "yes" ? "locked" : "ok";
+    logLine(t("fbConnected", {
+      product: product || "?",
+      unlocked: unlocked || "?",
+      slot: slot || "?",
+    }), "sys");
+    renderRomChecks();
+    updateRomConnUI();
+    romSumSpec[1] = { key: "sumRomConnected", vars: { product: product || "?", slot: slot || "?" } };
+    renderSums();
+    setRomStep(2);
+    // Step 2 renders the verdict: guidance + stop, or the Next button.
+    const guide = $("romGuideBox");
+    if (fbGate === "ok") {
+      guide.classList.add("hidden");
+      $("romCheckNext").classList.remove("hidden");
+      $("romCheckHome").classList.add("hidden");
+      sayOk(t("fbGateOk"));
+    } else {
+      guide.classList.remove("hidden");
+      if (fbGate === "product") {
+        guide.textContent = t("guideProduct", { product: product || "?" });
+        sayErr(t("fbGateProduct", { product: product || "?" }));
+      } else {
+        guide.innerHTML = t("guideLocked");
+        sayErr(t("fbGateLocked", { unlocked: unlocked || "?" }));
+      }
+      $("romCheckNext").classList.add("hidden");
+      $("romCheckHome").classList.remove("hidden");
+    }
+  } catch (e) {
+    if (dev && fbDevice !== dev) {
+      try { await dev.disconnect(); } catch { /* ignore */ }
+    }
+    fbDevice = null;
+    fbVars = null;
+    fbGate = "none";
+    renderRomChecks();
+    updateRomConnUI();
+    logError(t("fbConnectFailed") + (e && e.message ? e.message : String(e)));
+  }
+});
+
+$("romCheckNext").addEventListener("click", () => {
+  if (fbGate !== "ok") return;
+  romSumSpec[2] = { key: "sumRomChecked", vars: {} };
+  renderSums();
+  setRomStep(3);
+  if (relState === "idle") loadRelease();
+});
+$("romCheckHome").addEventListener("click", async () => {
+  await disconnectFb(true);
+  resetRomWizard();
+  showScreen("home");
+});
+$("romDiscBtn").addEventListener("click", async () => {
+  await disconnectFb(false);
+  resetRomWizard();
+});
+$("romBack").addEventListener("click", async () => {
+  await disconnectFb(true);
+  resetRomWizard();
+  showScreen("home");
+});
+
+// ---- ROM flow: step 3 — release manifest ------------------------------------------------
+// The page never asks the user for ROM images: it fetches release.json from
+// next to itself, downloads the listed images, verifies size + SHA-256, and
+// only then enables flashing. Any failure stops the flow with a clear error.
+function renderRel() {
+  $("relVersion").textContent = relMeta
+    ? t("relVersion", { version: relMeta.version || "?", device: relMeta.device || "?" })
+    : "";
+  const list = $("relList");
+  list.textContent = "";
+  for (const item of relItems) {
+    const li = document.createElement("li");
+    const mark = document.createElement("span");
+    const name = document.createElement("span");
+    const val = document.createElement("span");
+    const stat = document.createElement("span");
+    name.textContent = item.partition;
+    val.className = "cval";
+    val.textContent = item.file + " ・ " + item.size.toLocaleString();
+    stat.className = "cstat";
+    if (item.status === "ok") {
+      mark.textContent = "✓"; mark.className = "mark ok";
+      stat.textContent = t("relVerified"); stat.classList.add("ok");
+    } else if (item.status === "error") {
+      mark.textContent = "✗"; mark.className = "mark ng";
+      stat.classList.add("ng");
+    } else if (item.status === "downloading") {
+      mark.textContent = "…"; mark.className = "mark";
+      stat.textContent = t("relDownloading", { pct: item.pct || 0 });
+    } else if (item.status === "hashing") {
+      mark.textContent = "…"; mark.className = "mark";
+      stat.textContent = t("relHashing", { pct: item.pct || 0 });
+    } else {
+      mark.textContent = "…"; mark.className = "mark";
+    }
+    li.append(mark, name, val, stat);
+    list.appendChild(li);
+  }
+  const errBox = $("relError");
+  if (relState === "error" && relErrorInfo) {
+    errBox.classList.remove("hidden");
+    errBox.textContent = t(relErrorInfo.key, relErrorInfo.vars);
+  } else {
+    errBox.classList.add("hidden");
+  }
+  if (relState === "loading") sayOk(t("relLoading"));
+  updateFlashUI();
+}
+
+function relFail(key, vars) {
+  relState = "error";
+  relErrorInfo = { key, vars };
+  renderRel();
+}
+
+async function hashBlob(blob, onPct) {
+  const hasher = new Sha256();
+  const CHUNK = 8 * 1024 * 1024;
+  for (let off = 0; off < blob.size; off += CHUNK) {
+    const buf = new Uint8Array(
+      await blob.slice(off, Math.min(blob.size, off + CHUNK)).arrayBuffer()
+    );
+    hasher.update(buf);
+    if (onPct) onPct(Math.floor(((off + buf.length) / blob.size) * 100));
+  }
+  return hasher.digestHex();
+}
+
+async function fetchAndVerify(item) {
+  item.status = "downloading";
+  item.pct = 0;
+  renderRel();
+  let res;
+  try {
+    res = await fetch(item.url || item.file, { cache: "no-store" });
+  } catch (e) {
+    relFail("relFetchFailed", { file: item.file, msg: e && e.message ? e.message : String(e) });
+    throw e;
+  }
+  if (!res.ok) {
+    relFail("relFetchFailed", { file: item.file, msg: "HTTP " + res.status });
+    throw new Error("HTTP " + res.status);
+  }
+  const chunks = [];
+  if (res.body && res.body.getReader) {
+    const reader = res.body.getReader();
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      item.pct = item.size ? Math.min(100, Math.floor((received / item.size) * 100)) : 0;
+      renderRel();
+    }
+  }
+  item.blob = new Blob(chunks);
+  if (item.blob.size !== item.size) {
+    item.status = "error";
+    relFail("relSizeMismatch", {
+      part: item.partition,
+      got: item.blob.size.toLocaleString(),
+      want: item.size.toLocaleString(),
+    });
+    throw new Error("size mismatch");
+  }
+  item.status = "hashing";
+  item.pct = 0;
+  renderRel();
+  const digest = await hashBlob(item.blob, (pct) => {
+    item.pct = pct;
+    renderRel();
+  });
+  if (digest.toLowerCase() !== String(item.sha256).toLowerCase()) {
+    item.status = "error";
+    relFail("relHashMismatch", { part: item.partition });
+    throw new Error("hash mismatch");
+  }
+  item.status = "ok";
+  item.pct = 100;
+  renderRel();
+}
+
+async function loadRelease() {
+  relState = "loading";
+  relMeta = null;
+  relItems = [];
+  relErrorInfo = null;
+  renderRel();
+  let data;
+  try {
+    const res = await fetch("release.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    data = await res.json();
+  } catch (e) {
+    relFail("relLoadFailed", { msg: e && e.message ? e.message : String(e) });
+    return;
+  }
+  if (!data || !Array.isArray(data.images) || data.images.length === 0) {
+    relFail("relLoadFailed", { msg: "no images" });
+    return;
+  }
+  if (data.device && data.device !== "taimen") {
+    relFail("relDeviceMismatch", { device: data.device });
+    return;
+  }
+  relMeta = data;
+  relItems = data.images.map((img) => ({
+    partition: String(img.partition || ""),
+    file: String(img.file || ""),
+    url: String(img.url || ""),
+    size: Number(img.size) || 0,
+    sha256: String(img.sha256 || ""),
+    blob: null,
+    status: "queued",
+    pct: 0,
+  }));
+  renderRel();
+  try {
+    for (const item of relItems) {
+      await fetchAndVerify(item);
+    }
+  } catch {
+    return; // relFail already recorded the reason
+  }
+  relState = "ready";
+  sayClear();
+  renderRel();
+}
+$("relRetryBtn").addEventListener("click", () => {
+  if (relState !== "error") return;
+  relState = "idle";
+  relErrorInfo = null;
+  loadRelease();
+});
+
+// ---- ROM flow: step 3 — manual override rows (testing only) ------------------------------
+function renderFbRowInfo(row) {
+  if (!row.fileObj) {
+    row.info.textContent = t("noFile");
+    return;
+  }
+  const m = row.meta;
+  if (!m) {
+    row.info.textContent = "";
+    return;
+  }
+  if (m.status === "hashing") {
+    row.info.textContent = t("fbHashing", { pct: m.pct || 0 });
+  } else if (m.status === "empty") {
+    row.info.textContent = t("fbEmptyFile");
+  } else if (m.status === "error") {
+    row.info.textContent = t("fbFileError", { msg: m.message });
+  } else {
+    row.info.textContent =
+      row.fileObj.name + " — " +
+      t("fbFileMeta", { size: m.size.toLocaleString(), hash: m.hash.substring(0, 16) }) +
+      " / " + (m.sparse ? t("fbSparseTag", { raw: m.rawSize.toLocaleString() }) : t("fbRawTag"));
+  }
+}
+
+// On file selection: detect sparse + expanded size, then stream the file
+// through SHA-256 (multi-GB images are never loaded whole).
+async function prepareFbRow(row) {
+  const file = row.fileObj;
+  const token = ++row.hashToken;
+  if (!file) {
+    row.meta = null;
+    renderFbRowInfo(row);
+    updateFlashUI();
+    return;
+  }
+  if (file.size === 0) {
+    row.meta = { status: "empty" };
+    renderFbRowInfo(row);
+    updateFlashUI();
+    return;
+  }
+  row.meta = { status: "hashing", pct: 0 };
+  renderFbRowInfo(row);
+  updateFlashUI();
+  try {
+    let sparse = false;
+    let rawSize = file.size;
+    if (await Sparse.isSparse(file)) {
+      const parsed = await Sparse.parseSparse(file);
+      sparse = true;
+      rawSize = parsed.rawSize;
+    }
+    const digest = await hashBlob(file, (pct) => {
+      if (token !== row.hashToken) return;
+      row.meta.pct = pct;
+      renderFbRowInfo(row);
+    });
+    if (token !== row.hashToken) return;
+    row.meta = { status: "ready", size: file.size, hash: digest, sparse, rawSize };
+  } catch (e) {
+    if (token !== row.hashToken) return;
+    row.meta = { status: "error", message: e && e.message ? e.message : String(e) };
+  }
+  renderFbRowInfo(row);
+  updateFlashUI();
+}
+
+["boot", "vbmeta", "super"].forEach((name, i) => {
+  const row = {
+    part: $("fbPart" + i),
+    file: $("fbFile" + i),
+    info: $("fbFileInfo" + i),
+    fileObj: null,
+    meta: null,
+    hashToken: 0,
+  };
+  fbRows.push(row);
+  row.file.addEventListener("change", () => {
+    row.fileObj = row.file.files[0] || null;
+    prepareFbRow(row);
+  });
+});
+
+// ---- ROM flow: step 3 — flashing ------------------------------------------------------------
+function currentJobs() {
+  const manual = fbRows
+    .filter((r) => r.fileObj && r.meta && r.meta.status === "ready")
+    .map((r) => ({ part: r.part.value.trim(), blob: r.fileObj }));
+  if (manual.length) return { mode: "manual", jobs: manual };
+  if (relState === "ready") {
+    return { mode: "release", jobs: relItems.map((i) => ({ part: i.partition, blob: i.blob })) };
+  }
+  return { mode: null, jobs: [] };
+}
+function updateFlashUI() {
+  const jobs = currentJobs();
+  $("relRetryBtn").classList.toggle("hidden", relState !== "error");
+  $("fbFlashBtn").classList.toggle("hidden", flashDoneFlag || relState === "error");
+  $("romFlashNext").classList.toggle("hidden", !flashDoneFlag);
+  $("fbFlashBtn").disabled = !(fbDevice && fbGate === "ok" && !fbFlashing && jobs.jobs.length > 0);
+  $("advModeNote").textContent = jobs.mode === "manual" ? t("advActive") : "";
+}
+
+$("fbFlashBtn").addEventListener("click", async () => {
+  if (!fbDevice || fbGate !== "ok" || fbFlashing) return;
+  const { jobs } = currentJobs();
+  if (!jobs.length) return;
+  for (const job of jobs) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(job.part)) {
+      logError(t("fbBadPartition", { part: job.part }));
+      return;
+    }
+  }
+  fbFlashing = true;
+  updateFlashUI();
+  updateRomConnUI();
+  const progress = $("fbProgress");
+  const progressText = $("fbProgressText");
+  progress.classList.remove("hidden");
+  progress.value = 0;
+  const flashed = [];
+  try {
+    for (const job of jobs) {
+      logLine(t("fbFlashStart", { part: job.part, size: job.blob.size.toLocaleString() }), "sys");
+      const target = await fbDevice.flashBlob(job.part, job.blob, (frac) => {
+        const pct = Math.floor(frac * 100);
+        progress.value = pct;
+        progressText.textContent = t("fbFlashing", { part: job.part, pct });
+      });
+      progress.value = 100;
+      flashed.push(target);
+      logLine(t("fbFlashDone", { part: target }), "sys");
+    }
+    flashDoneFlag = true;
+    romSumSpec[3] = { key: "sumRomFlashed", vars: { parts: flashed.join(", ") } };
+    renderSums();
+    logStatus(t("fbAllDone"));
+  } catch (e) {
+    logError(t("fbFlashFailed") + (e && e.message ? e.message : String(e)));
+  } finally {
+    fbFlashing = false;
+    progressText.textContent = "";
+    updateFlashUI();
+    updateRomConnUI();
+  }
+});
+$("romFlashNext").addEventListener("click", () => {
+  if (!flashDoneFlag) return;
+  setRomStep(4);
+});
+
+// ---- ROM flow: step 4 — slot / reboot ---------------------------------------------------------
+$("fbSetActiveBtn").addEventListener("click", async () => {
+  if (!fbDevice) return;
+  const slot = $("fbSlotSelect").value;
+  try {
+    await fbDevice.setActive(slot);
+    logLine(t("fbSetActiveDone", { slot }), "sys");
+    sayOk(t("fbSetActiveDone", { slot }));
+    const cur = await fbDevice.getVariable("current-slot");
+    if (cur && fbVars) {
+      fbVars.slot = cur;
+      renderRomChecks();
+    }
+  } catch (e) {
+    logError(t("fbCmdFailed") + (e && e.message ? e.message : String(e)));
+  }
+});
+$("fbRebootBtn").addEventListener("click", async () => {
+  if (!fbDevice) return;
+  try {
+    await fbDevice.reboot();
+  } catch {
+    // The device may drop the connection as it reboots — that is success.
+  }
+  logLine(t("rebootSent"), "sys");
+  sayOk(t("rebootSent"));
+  fbDevice = null;
+  fbVars = null;
+  fbGate = "none";
+  updateRomConnUI();
+});
+
+// ---- start screen + environment check ------------------------------------------------------------
+$("choiceRom").addEventListener("click", () => showScreen("rom"));
+$("choiceMod").addEventListener("click", () => showScreen("mod"));
+
+const Manager = AdbDaemonWebUsbDeviceManager.BROWSER;
+if (!window.isSecureContext || !Manager || !navigator.usb) {
+  webusbNg = true;
+  const banner = $("supportBanner");
+  banner.classList.remove("hidden");
+  banner.textContent = t("supportBanner");
+  $("choiceRom").disabled = true;
+  $("choiceMod").disabled = true;
+  $("romConnectBtn").disabled = true;
+  $("connectBtn").disabled = true;
+}
+
+applyLang(lang);
+showScreen("home");
+</script>
+</body>
+</html>

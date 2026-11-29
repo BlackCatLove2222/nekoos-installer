@@ -1,0 +1,1 @@
+{"device":"taimen","images":[{"file":"boot.img","partition":"boot","sha256":"ecdb1504f955e89b73e9f8216f96950c37224e43e870e67d2a74cb139b4fa5aa","size":41943040},{"file":"vbmeta.img","partition":"vbmeta","sha256":"e6fc0438af10d45cad9dfd48093a7e5fcc6fbfd578c32a11ed25225e7586a28b","size":4096}],"version":"1.0"}
