@@ -245,7 +245,19 @@
     <section id="romStep4" class="hidden">
       <div id="romBody4">
         <h3 data-i18n="romStep4Title">書き込み完了 — 次の手順</h3>
-        <div class="guide" data-i18n-html="romNextGuide"><ol><li>端末のブートローダ画面で、音量ボタンを押して「Recovery mode」を選び、電源ボタンで決定します。</li><li>リカバリが起動したら「Factory reset」→「Format data / factory reset」でデータを初期化します（他の ROM から移る場合は必須です）。</li><li>「Apply update」→「Apply from ADB」を選び、PC から adb sideload で ROM 本体（zip）を送ります。この手順はまだこのページでは自動化されていません。</li><li>サイドロードが終わったら「Reboot system now」で再起動します。</li></ol></div>
+        <div class="guide" data-i18n-html="romNextGuide"><ol><li>端末のブートローダ画面で、音量ボタンを押して「Recovery mode」を選び、電源ボタンで決定します。</li><li>リカバリが起動したら「Factory reset」→「Format data / factory reset」でデータを初期化します（他の ROM から移る場合は必須です）。</li><li>「Apply update」→「Apply from ADB」を選び、下のツールで ROM 本体（zip）をこのページから送信します（PC の <code>adb sideload</code> でも可）。</li><li>サイドロードが終わったら「Reboot system now」で再起動します。</li></ol></div>
+        <div id="slTool">
+          <h4 data-i18n="slTitle">ROM 本体（zip）をこのページから送る</h4>
+          <p class="note"><span data-i18n="slIntroPre">まず ROM の zip をこの PC にダウンロードしておいてください：</span> <a id="slDlLink" href="#" target="_blank" rel="noopener">ROM zip</a></p>
+          <div class="guide" data-i18n-html="slGuide"><ol><li>端末のリカバリで「Apply update」→「Apply from ADB」を選んだ状態にします。</li><li>下で zip ファイルを選びます（サイズと SHA-256 を自動で確認します）。</li><li>「zip を送信する」を押し、ブラウザの USB 選択で端末を選びます。送信中はケーブルを抜かないでください。</li></ol></div>
+          <div class="fbrow">
+            <input type="file" id="slZipInput" accept=".zip">
+          </div>
+          <p class="fileinfo" id="slFileInfo"></p>
+          <p id="slProgressText" class="fileinfo"></p>
+          <progress id="slProgress" class="hidden" max="100" value="0"></progress>
+          <button id="slSendBtn" class="primary" type="button" disabled data-i18n="slSend">zip を送信する</button>
+        </div>
         <p class="note" data-i18n="romDoneNote">スロットを切り替える場合は、下でアクティブスロットを設定してから再起動してください。</p>
         <div class="row" style="margin-bottom:12px;">
           <label><span data-i18n="fbSlotLabel">スロット</span>
@@ -426,8 +438,22 @@ const STRINGS = {
     fbFileError: "読み取りエラー: {msg}",
     // ROM step 4
     romStep4Title: "書き込み完了 — 次の手順",
-    romNextGuide: "<ol><li>端末のブートローダ画面で、音量ボタンを押して「Recovery mode」を選び、電源ボタンで決定します。</li><li>リカバリが起動したら「Factory reset」→「Format data / factory reset」でデータを初期化します（他の ROM から移る場合は必須です）。</li><li>「Apply update」→「Apply from ADB」を選び、PC から <code>adb sideload</code> で ROM 本体（zip）を送ります。この手順はまだこのページでは自動化されていません。</li><li>サイドロードが終わったら「Reboot system now」で再起動します。</li></ol>",
+    romNextGuide: "<ol><li>端末のブートローダ画面で、音量ボタンを押して「Recovery mode」を選び、電源ボタンで決定します。</li><li>リカバリが起動したら「Factory reset」→「Format data / factory reset」でデータを初期化します（他の ROM から移る場合は必須です）。</li><li>「Apply update」→「Apply from ADB」を選び、下のツールで ROM 本体（zip）をこのページから送信します（PC の <code>adb sideload</code> でも可）。</li><li>サイドロードが終わったら「Reboot system now」で再起動します。</li></ol>",
     romDoneNote: "スロットを切り替える場合は、下でアクティブスロットを設定してから再起動してください。",
+    slTitle: "ROM 本体（zip）をこのページから送る",
+    slIntroPre: "まず ROM の zip をこの PC にダウンロードしておいてください：",
+    slGuide: "<ol><li>端末のリカバリで「Apply update」→「Apply from ADB」を選んだ状態にします。</li><li>下で zip ファイルを選びます（サイズと SHA-256 を自動で確認します）。</li><li>「zip を送信する」を押し、ブラウザの USB 選択で端末を選びます。送信中はケーブルを抜かないでください。</li></ol>",
+    slSend: "zip を送信する",
+    slVerified: "確認OK： リリースの zip と一致しました",
+    slSizeNg: "サイズがリリース情報と一致しません（{got} バイト ≠ {want} バイト）。別のファイルではありませんか？",
+    slHashNg: "SHA-256 がリリース情報と一致しません。ダウンロードし直してください。",
+    slNoRomInfo: "リリース情報に zip の照合情報がないため、照合なしで送信できます（自己責任）。",
+    slServing: "送信中… 約 {pct}%（端末は検証とインストールのため複数回読みます）",
+    slStart: "sideload を開始します： {name}（{size} バイト）",
+    slDone: "送信が完了しました（転送量 {ratio}）。結果は端末のリカバリ画面で確認してください。成功していたら「Reboot system now」で再起動してください。",
+    slFailFail: "端末がエラーを返しました（FAILFAIL）。リカバリ画面の表示を確認してください。",
+    slConnFailed: "sideload の接続／送信に失敗しました： ",
+    slClosed: "接続が途中で切れました。端末が「Apply from ADB」の状態になっているか、ケーブルを確認してやり直してください。",
     fbSlotLabel: "スロット",
     fbSetActive: "アクティブスロットに設定",
     fbSetActiveDone: "アクティブスロットを {slot} に設定しました",
@@ -545,8 +571,22 @@ const STRINGS = {
     fbFileError: "Read error: {msg}",
     // ROM step 4
     romStep4Title: "Flashing done — next steps",
-    romNextGuide: "<ol><li>On the device's bootloader screen, use the volume buttons to select \"Recovery mode\" and press Power.</li><li>In recovery, choose \"Factory reset\" → \"Format data / factory reset\" to wipe the data (required when coming from another ROM).</li><li>Choose \"Apply update\" → \"Apply from ADB\" and send the ROM zip from a PC with <code>adb sideload</code>. This step is not automated by this page yet.</li><li>When the sideload finishes, choose \"Reboot system now\".</li></ol>",
+    romNextGuide: "<ol><li>On the device's bootloader screen, use the volume buttons to select \"Recovery mode\" and press Power.</li><li>In recovery, choose \"Factory reset\" → \"Format data / factory reset\" to wipe the data (required when coming from another ROM).</li><li>Choose \"Apply update\" → \"Apply from ADB\" and send the ROM zip from this page with the tool below (a PC <code>adb sideload</code> also works).</li><li>When the sideload finishes, choose \"Reboot system now\".</li></ol>",
     romDoneNote: "If you need to switch slots, set the active slot below before rebooting.",
+    slTitle: "Send the ROM zip from this page",
+    slIntroPre: "First download the ROM zip to this PC:",
+    slGuide: "<ol><li>On the device, in recovery, choose \"Apply update\" → \"Apply from ADB\" and leave it on that screen.</li><li>Pick the zip file below (its size and SHA-256 are checked automatically).</li><li>Press \"Send the zip\" and pick the device in the browser's USB picker. Do not unplug the cable while sending.</li></ol>",
+    slSend: "Send the zip",
+    slVerified: "Verified: matches the release zip",
+    slSizeNg: "Size does not match the release ({got} bytes ≠ {want} bytes). Is this the right file?",
+    slHashNg: "SHA-256 does not match the release. Download the zip again.",
+    slNoRomInfo: "The release info has no zip fingerprint, so this file will be sent unverified (at your own risk).",
+    slServing: "Serving… ~{pct}% (the device reads the file more than once, for verification and install)",
+    slStart: "Starting sideload: {name} ({size} bytes)",
+    slDone: "Transfer complete ({ratio} transferred). Check the result on the device's recovery screen. If it succeeded, choose \"Reboot system now\".",
+    slFailFail: "The device returned an error (FAILFAIL). Check the message on the recovery screen.",
+    slConnFailed: "Sideload connection/transfer failed: ",
+    slClosed: "The connection dropped mid-transfer. Make sure the device is on the \"Apply from ADB\" screen, check the cable, and try again.",
     fbSlotLabel: "Slot",
     fbSetActive: "Set active slot",
     fbSetActiveDone: "Active slot set to {slot}",
@@ -630,6 +670,13 @@ let relState = "idle";   // "idle" | "loading" | "ready" | "error"
 let relMeta = null;      // parsed release.json
 let relItems = [];       // { partition, file, size, sha256, blob, status, pct, els }
 let relErrorInfo = null; // { key, vars } — rendered via t() so it re-localizes
+
+// Sideload (ROM step 4) state
+let slAdb = null;
+let slFile = null;       // picked zip File
+let slFileState = null;  // { status: "hashing"|"ok"|"size-ng"|"hash-ng"|"unverified", pct }
+let slSending = false;
+let slToken = 0;
 
 const romSumSpec = { 1: null, 2: null, 3: null };
 const modSumSpec = { 1: null, 2: null, 3: null };
@@ -726,6 +773,7 @@ function applyLang(l) {
   renderModChecks();
   renderRomChecks();
   renderRel();
+  renderSl();
   fbRows.forEach((row) => renderFbRowInfo(row));
   updateFlashUI();
   updateRomConnUI();
@@ -1192,6 +1240,7 @@ function renderRel() {
   }
   if (relState === "loading") sayOk(t("relLoading"));
   updateFlashUI();
+  renderSl();
 }
 
 function relFail(key, vars) {
@@ -1503,6 +1552,172 @@ $("fbRebootBtn").addEventListener("click", async () => {
   fbVars = null;
   fbGate = "none";
   updateRomConnUI();
+});
+
+// ---- ROM flow: step 4 — sideload the ROM zip from this page --------------------------------
+// The recovery's "Apply from ADB" mode is served by minadbd, which speaks the
+// sideload-host protocol (AOSP): connect to "sideload-host:<size>:<block>",
+// then serve the 8-byte block requests the device sends ("00000023"), until
+// it replies "DONEDONE" (done) or "FAILFAIL" (error). The device reads the
+// file more than once (verify + install), so progress follows adb's own
+// estimate: percent = transferred * 47 / size.
+const SL_BLOCK = 65536;
+
+function renderSl() {
+  const link = $("slDlLink");
+  const rom = relMeta && relMeta.rom ? relMeta.rom : null;
+  if (rom && rom.url) {
+    link.href = rom.url;
+    link.textContent = rom.file || "ROM zip";
+  }
+  const info = $("slFileInfo");
+  if (!slFile) {
+    info.textContent = t("noFile");
+  } else if (!slFileState) {
+    info.textContent = t("fileSelected", { name: slFile.name, size: slFile.size.toLocaleString() });
+  } else if (slFileState.status === "hashing") {
+    info.textContent = t("fbHashing", { pct: slFileState.pct || 0 });
+  } else if (slFileState.status === "ok") {
+    info.textContent = t("fileSelected", { name: slFile.name, size: slFile.size.toLocaleString() }) + " — " + t("slVerified");
+  } else if (slFileState.status === "size-ng") {
+    info.textContent = t("slSizeNg", { got: slFile.size.toLocaleString(), want: (rom ? rom.size : 0).toLocaleString() });
+  } else if (slFileState.status === "hash-ng") {
+    info.textContent = t("slHashNg");
+  } else if (slFileState.status === "unverified") {
+    info.textContent = t("fileSelected", { name: slFile.name, size: slFile.size.toLocaleString() }) + " — " + t("slNoRomInfo");
+  }
+  $("slSendBtn").disabled = !(
+    slFile && !slSending &&
+    slFileState && (slFileState.status === "ok" || slFileState.status === "unverified")
+  );
+}
+
+$("slZipInput").addEventListener("change", async () => {
+  slFile = $("slZipInput").files[0] || null;
+  slFileState = null;
+  const token = ++slToken;
+  renderSl();
+  if (!slFile) return;
+  const rom = relMeta && relMeta.rom ? relMeta.rom : null;
+  if (rom && rom.size && slFile.size !== rom.size) {
+    slFileState = { status: "size-ng" };
+    renderSl();
+    return;
+  }
+  if (!rom || !rom.sha256) {
+    slFileState = { status: "unverified" };
+    renderSl();
+    return;
+  }
+  slFileState = { status: "hashing", pct: 0 };
+  renderSl();
+  try {
+    const digest = await hashBlob(slFile, (pct) => {
+      if (token !== slToken) return;
+      slFileState.pct = pct;
+      renderSl();
+    });
+    if (token !== slToken) return;
+    slFileState = { status: digest.toLowerCase() === String(rom.sha256).toLowerCase() ? "ok" : "hash-ng" };
+  } catch {
+    if (token !== slToken) return;
+    slFileState = { status: "unverified" };
+  }
+  renderSl();
+});
+
+async function sideloadServe(adbConn, file, onPct) {
+  const socket = await adbConn.createSocket("sideload-host:" + file.size + ":" + SL_BLOCK);
+  const reader = socket.readable.getReader();
+  const writer = socket.writable.getWriter();
+  let pending = new Uint8Array(0);
+  async function readExact(n) {
+    while (pending.length < n) {
+      const { done, value } = await reader.read();
+      if (done) return null;
+      const merged = new Uint8Array(pending.length + value.length);
+      merged.set(pending);
+      merged.set(value, pending.length);
+      pending = merged;
+    }
+    const out = pending.slice(0, n);
+    pending = pending.slice(n);
+    return out;
+  }
+  let xfer = 0;
+  try {
+    for (;;) {
+      const cmd = await readExact(8);
+      if (!cmd) throw new Error(t("slClosed"));
+      const text = new TextDecoder().decode(cmd);
+      if (text === "DONEDONE") break;
+      if (text === "FAILFAIL") throw new Error(t("slFailFail"));
+      const block = Number(text);
+      if (!Number.isInteger(block) || block < 0) throw new Error(t("slClosed"));
+      const offset = block * SL_BLOCK;
+      if (offset >= file.size) throw new Error(t("slClosed"));
+      const len = Math.min(SL_BLOCK, file.size - offset);
+      const data = new Uint8Array(await file.slice(offset, offset + len).arrayBuffer());
+      await writer.write(data);
+      xfer += len;
+      if (onPct) onPct(Math.min(100, Math.floor((xfer * 47) / file.size)));
+    }
+  } finally {
+    try { reader.releaseLock(); } catch { /* ignore */ }
+    try { await socket.close(); } catch { /* ignore */ }
+  }
+  return file.size ? (xfer / file.size).toFixed(2) + "x" : "0x";
+}
+
+$("slSendBtn").addEventListener("click", async () => {
+  if (!slFile || slSending) return;
+  const Manager = AdbDaemonWebUsbDeviceManager.BROWSER;
+  if (!window.isSecureContext || !Manager) {
+    logError(t("webusbUnavailable"));
+    return;
+  }
+  slSending = true;
+  renderSl();
+  const progress = $("slProgress");
+  const progressText = $("slProgressText");
+  try {
+    sayClear();
+    logLine(t("requesting"), "sys");
+    const device = await Manager.requestDevice();
+    if (!device) {
+      logError(t("noDevice"));
+      return;
+    }
+    const connection = await device.connect();
+    const transport = await AdbDaemonTransport.authenticate({
+      serial: device.serial,
+      connection,
+      credentialStore: new AdbWebCredentialStore("nekoos-web-installer"),
+    });
+    slAdb = new Adb(transport);
+    logLine(t("slStart", { name: slFile.name, size: slFile.size.toLocaleString() }), "sys");
+    progress.classList.remove("hidden");
+    progress.value = 0;
+    progressText.textContent = t("slServing", { pct: 0 });
+    const ratio = await sideloadServe(slAdb, slFile, (pct) => {
+      progress.value = pct;
+      progressText.textContent = t("slServing", { pct });
+    });
+    progress.value = 100;
+    progressText.textContent = "";
+    logLine(t("slDone", { ratio }), "sys");
+    sayOk(t("slDone", { ratio }));
+  } catch (e) {
+    progressText.textContent = "";
+    logError(t("slConnFailed") + (e && e.message ? e.message : String(e)));
+  } finally {
+    if (slAdb) {
+      try { await slAdb.close(); } catch { /* already gone */ }
+      slAdb = null;
+    }
+    slSending = false;
+    renderSl();
+  }
 });
 
 // ---- start screen + environment check ------------------------------------------------------------
